@@ -88,12 +88,16 @@ test("POSIX launcher dispatches .lean files and writes default <short-name>-proo
       "report.md",
     ]);
 
-    const mismatch = runCli({
-      args: [path.join(tmp, "Other.lean"), "wrong_thm", "--out", path.join(tmp, "bad-replay")],
-      env: { STATECHART_LEAN_REPLAY: path.join(corpus, "Clean") },
-    });
-    assert.equal(mismatch.status, 2);
-    assert.match(mismatch.stderr, /do not match requested/);
+    for (const [filename, theorem] of [["Other.lean", "Clean.main"], ["Clean.lean", "NotClean.main"]]) {
+      const out = path.join(tmp, "bad-replay");
+      const mismatch = runCli({
+        args: [path.join(tmp, filename), theorem, "--out", out],
+        env: { STATECHART_LEAN_REPLAY: path.join(corpus, "Clean") },
+      });
+      assert.equal(mismatch.status, 2);
+      assert.match(mismatch.stderr, /do not match requested/);
+      assert.equal(fs.existsSync(out), false);
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

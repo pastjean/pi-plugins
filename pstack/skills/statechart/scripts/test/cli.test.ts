@@ -330,26 +330,6 @@ async function assertEmpty(dir: string) {
   assert.deepEqual(fs.readdirSync(dir), []);
 }
 
-function gridCase(n: number) {
-  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "statechart-case-")), "Grid");
-  fs.cpSync(path.join(here, "grid"), dir, { recursive: true });
-  for (const run of ["ChartRun.out", "verdict-1.out"])
-    fs.copyFileSync(path.join(corpus, "Login", run), path.join(dir, run));
-  const id = (x: number, y: number) => String(1_000_000 + x * n + y);
-  const lines = ["strict digraph DiskGraph {"];
-  for (let x = 0; x < n; x++)
-    for (let y = 0; y < n; y++) {
-      lines.push(
-        `${id(x, y)} [label="/\\\\ x = ${x}\\n/\\\\ y = ${y}"${x + y ? "" : ",style = filled"}]`,
-      );
-      if (x + 1 < n) lines.push(`${id(x, y)} -> ${id(x + 1, y)} [label="IncX"];`);
-      if (y + 1 < n) lines.push(`${id(x, y)} -> ${id(x, y + 1)} [label="IncY"];`);
-    }
-  lines.push("}");
-  fs.writeFileSync(path.join(dir, "graph.dot"), lines.join("\n"));
-  return dir;
-}
-
 function sleepyJava(fakes: string) {
   const java = path.join(fakes, "java.mjs");
   const pidFile = path.join(fakes, "java.pid");
@@ -483,18 +463,22 @@ for (const signal of ["SIGINT", "SIGTERM"] satisfies NodeJS.Signals[]) {
     `${signal} while the command writes its files stops it, and it writes nothing`,
     { timeout: 60_000 },
     async () => {
-      await signalWhile(signal, () => ({
-        dir: gridCase(150),
-        reached: (parent) => {
-          for (const f of fs.readdirSync(parent, { recursive: true, encoding: "utf8" }))
-            if (
-              path.basename(f) === "chart.mmd" &&
-              fs.statSync(path.join(parent, f), { throwIfNoEntry: false })?.size
-            )
-              return true;
-          return false;
-        },
-      }));
+      await signalWhile(signal, (fakes) => {
+        const marker = path.join(fakes, "chart-open");
+        const dir = copyCase("Login", d => fs.appendFileSync(path.join(d, "view.mjs"), `
+          import fsForTest from 'node:fs';
+          const open = fsForTest.openSync;
+          fsForTest.openSync = (file, ...rest) => {
+            const fd = open(file, ...rest);
+            if (String(file).endsWith('chart.mmd') && rest[0] === 'wx') {
+              fsForTest.writeFileSync(${JSON.stringify(marker)}, '');
+              Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60_000);
+            }
+            return fd;
+          };
+        `));
+        return { dir, reached: () => fs.existsSync(marker) };
+      });
     },
   );
 }

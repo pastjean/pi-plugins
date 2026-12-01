@@ -14,7 +14,7 @@ Start Pi or run `/reload` in an open session. No model setup is required. Try:
 /skill:poteto-help Which skill should I use to explain a subsystem?
 ```
 
-[Browse the skills](skills/) or [read the playbooks](skills/poteto-mode/playbooks/). To set model preferences, invoke `/skill:setup-pstack`. On stock Pi, the current session owns the work. Parallel attempts and independent review need an available, authorized delegation tool. The [Pi runtime notes](docs/pi.md) describe fallbacks and external-service limits.
+[Browse the skills](skills/) or [read the playbooks](skills/poteto-mode/playbooks/). To set model preferences, invoke `/skill:setup-pstack`. On stock Pi, the current session owns the work. For optional workers, install [pi-subagents](https://github.com/nicobailon/pi-subagents) and reload Pi. Try `/skill:poteto-mode Fix the stale count. Delegate implementation to poteto-agent and verify the fix yourself.` The package also supplies `comment-sicko` for read-only comment reviews. Installation alone does not authorize delegation. The [Pi runtime notes](docs/pi.md) describe fallbacks and external-service limits.
 
 To remove this local install, run `pi remove ./pstack` from the same checkout. For clone and migration instructions, see the [repository README](../README.md).
 

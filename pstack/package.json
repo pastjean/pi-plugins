@@ -7,6 +7,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/pastjean/pi-plugins.git", "directory": "pstack" },
   "keywords": ["pi-package"],
   "pi": { "skills": ["./skills"] },
+  "pi-subagents": { "agents": ["./agents"] },
   "scripts": {
     "test": "node --test test/package.test.mjs",
     "test:install": "node ../test/install.mjs pstack"

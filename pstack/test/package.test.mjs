@@ -24,6 +24,18 @@ test('manifest exposes the skill collection only', () => {
   assert.match(read(join(root, 'LICENSE')), /Copyright \(c\) 2026 Lauren Tan/);
 });
 
+test('optional package roles keep review separate from implementation', () => {
+  const manifest = JSON.parse(read(join(root, 'package.json')));
+  assert.deepEqual(manifest['pi-subagents']?.agents, ['./agents']);
+  const roles = Object.fromEntries(['poteto-agent', 'comment-sicko'].map(name => {
+    const header = read(join(root, 'agents', `${name}.md`)).split(/^---$/m)[1];
+    assert.equal(header?.match(/^name: (.+)$/m)?.[1], name);
+    return [name, header.match(/^tools: (.+)$/m)[1].split(', ')];
+  }));
+  assert.ok(roles['poteto-agent'].includes('edit'));
+  assert.deepEqual(roles['comment-sicko'], ['read', 'grep', 'find', 'ls']);
+});
+
 test('all 59 skill definitions have portable names and routing descriptions', () => {
   assert.deepEqual(skills, inventory('skills'));
   for (const name of skills) {

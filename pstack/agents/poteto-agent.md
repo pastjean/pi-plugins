@@ -1,6 +1,13 @@
-# Poteto worker brief
+---
+name: poteto-agent
+description: Implement a scoped pstack task and return the diff and verification evidence.
+tools: read, grep, find, ls, bash, edit, write
+extensions: []
+inheritProjectContext: true
+acceptanceRole: writer
+---
 
-Brief template for an authorized delegate, not a registered Pi agent.
+# Poteto worker
 
 Goal: <operator outcome>. Scope: <paths and permitted actions>. Done when: <observable check>.
 

@@ -9,7 +9,7 @@
   "pi": { "skills": ["./skills"] },
   "pi-subagents": { "agents": ["./agents"] },
   "scripts": {
-    "test": "node --test test/package.test.mjs",
+    "test": "node --test test/package.test.mjs test/overnight.test.mjs",
     "test:install": "node ../test/install.mjs pstack"
   }
 }

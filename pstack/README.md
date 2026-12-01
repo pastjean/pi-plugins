@@ -18,6 +18,8 @@ Start Pi or run `/reload` in an open session. No model setup is required. Try:
 
 To remove this local install, run `pi remove ./pstack` from the same checkout. For clone and migration instructions, see the [repository README](../README.md).
 
+For a bounded overnight PR check, see [Schedule one audit](skills/poteto-mode/references/overnight-audit.md). It requires an authorized Pi mission, a one-shot schedule and read access to GitHub. It does not merge PRs.
+
 ## Verify a checkout
 
 ```sh

@@ -7,7 +7,7 @@
   "license": "MIT",
   "pi": { "skills": [] },
   "scripts": {
-    "test": "node --test pstack/test/package.test.mjs test/thermos.test.mjs",
+    "test": "node --test pstack/test/package.test.mjs pstack/test/overnight.test.mjs test/thermos.test.mjs",
     "test:install": "node test/install.mjs root && node test/install.mjs pstack && node test/install.mjs thermos"
   }
 }

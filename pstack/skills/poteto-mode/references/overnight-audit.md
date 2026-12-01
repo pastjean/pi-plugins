@@ -9,9 +9,9 @@ On stock Pi, run Babysit in `check` mode now. Do not promise a wakeup. To schedu
    ```js
    subagent({ action: "schedule.create", id, cwd, workflow,
      args: { repository, prs, expiresAt },
-     options: { at, missionId, catchUp: "none" } })
+     options: { at, missionId, catchUp: "latest" } })
    ```
 
-4. Read back `schedule.show` in this cwd. Confirm its time, target and mission. Give the operator both IDs. A saved schedule is not evidence the check ran. If creation failed after mission creation, report that the mission exists but nothing is scheduled.
-5. Recover with `mission.show` and `schedule.history`, then inspect the audit child's run ID and report. Missing checks, an expired grant, or a failed launch are not passes. Report only the observed heads; do not reuse the snapshot as merge approval.
+4. Read back `schedule.show` in this cwd. Confirm its time, one-shot target, catch-up policy and mission. A late poll can run the audit once before expiry. At or after expiry the workflow rejects the grant before it launches a child. Give the operator both IDs. A saved schedule is not evidence the check ran. If creation failed after mission creation, report that the mission exists but nothing is scheduled.
+5. Recover with `mission.show` and `schedule.history`, then inspect the `overnightAudit` mission receipt and its child run ID. `partial` and `blocked` receipts list the unread PRs and fail the audit. `complete` means all requested sources were read, not that CI passed. If launch or output validation failed, there may be no new receipt; check the run ID before using one. Report only the observed heads; do not reuse the snapshot as merge approval.
 6. To cancel, pause or delete the pending schedule first. If it has fired, stop the active run separately, then close the mission and confirm the schedule is inactive. Closing a mission alone does not cancel a timer.

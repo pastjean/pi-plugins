@@ -1,24 +1,22 @@
 import { edgeKey, type Lemma, type LemmaGraph, type Through, type Trust } from "../ir.ts";
 
-function reachByKind(graph: LemmaGraph, kind: Through): Map<string, Set<string>> {
+function reachableFrom(graph: LemmaGraph, kind: Through) {
   const memo = new Map<string, Set<string>>();
-  const visit = (name: string): Set<string> => {
-    const cached = memo.get(name);
+  return (start: string): Set<string> => {
+    const cached = memo.get(start);
     if (cached) return cached;
-    const out = new Set<string>();
-    const lemma = graph.lemmas.get(name);
-    if (lemma) {
-      for (const edge of lemma.to) {
-        if (edge.through !== kind) continue;
-        out.add(edge.name);
-        for (const sub of visit(edge.name)) out.add(sub);
+    const seen = new Set<string>();
+    const stack = [start];
+    while (stack.length) {
+      for (const edge of graph.lemmas.get(stack.pop()!)?.to ?? []) {
+        if (edge.through !== kind || seen.has(edge.name)) continue;
+        seen.add(edge.name);
+        stack.push(edge.name);
       }
     }
-    memo.set(name, out);
-    return out;
+    memo.set(start, seen);
+    return seen;
   };
-  for (const name of graph.lemmas.keys()) visit(name);
-  return memo;
 }
 
 export function reduceLemmas(input: { graph: LemmaGraph; trust: Trust }): LemmaGraph {
@@ -30,8 +28,8 @@ export function reduceLemmas(input: { graph: LemmaGraph; trust: Trust }): LemmaG
     }
   }
 
-  const reachProof = reachByKind(graph, "proof");
-  const reachDef = reachByKind(graph, "definition");
+  const reachProof = reachableFrom(graph, "proof");
+  const reachDef = reachableFrom(graph, "definition");
 
   const lemmas = new Map<string, Lemma>();
   let reducedEdges = graph.reducedEdges;
@@ -48,7 +46,7 @@ export function reduceLemmas(input: { graph: LemmaGraph; trust: Trust }): LemmaG
         (other) =>
           other.through === edge.through &&
           other.name !== edge.name &&
-          (reach.get(other.name)?.has(edge.name) ?? false),
+          reach(other.name).has(edge.name),
       );
       if (redundant) reducedEdges++;
       else kept.push(edge);

@@ -201,6 +201,18 @@ test("reduce removes same-through transitive edges while preserving doubt paths 
   );
 });
 
+test("reduction preserves a long linear proof without building its transitive closure", () => {
+  const graph = contract(makeFacts({ target: "0", decls: [makeDecl("0")] }));
+  const base = graph.lemmas.get("0")!;
+  for (let i = 0; i < 12000; i++) {
+    const name = String(i);
+    graph.lemmas.set(name, { ...base, decl: makeDecl(name), to: i === 11999 ? [] : [{ name: String(i + 1), through: "proof" }] });
+  }
+  const reduced = reduceLemmas({ graph, trust: { paths: [], own: new Map(), below: new Map() } });
+  assert.equal(reduced.reducedEdges, 0);
+  assert.deepEqual(reduced.lemmas, graph.lemmas);
+});
+
 test("budgetLemmas keeps target and all doubt paths even past the limit and counts cut children", () => {
   const decls: Decl[] = [
     makeDecl("M.top", { uses: ["M.d1", "M.c1", "M.c2", "M.c3", "M.c4"] }),

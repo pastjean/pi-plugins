@@ -1,17 +1,18 @@
 # Schedule one audit
 
-On stock Pi, run Babysit in `check` mode now. Do not promise a wakeup. To schedule a later check you need [pi-subagents missions and schedules](https://github.com/nicobailon/pi-subagents/blob/main/docs/missions.md), a project Pi session that will remain open (or an existing authorized scheduler driving `schedule.run-due`), and a configured [GitHub MCP server](https://github.com/github/github-mcp-server) named `github` exposing `pull_request_read` to background children. Do not install a daemon, enable a provider, or ask for tokens in chat. If a prerequisite is missing, report the block.
+Get explicit permission for one background read. Confirm the repository, 1 to 10 PR numbers, start time, expiry, private receipt path and recipient. Use timestamps with a UTC offset. This grant does not authorize comments, approval, a merge or a recurring timer.
 
-1. Obtain permission for one background read-only check. Confirm the project cwd, `OWNER/REPO`, 1 to 10 PR numbers, local time and timezone, expiry and model cost. Agree to who will receive the report. This does not authorize pushing, merging or a recurring timer. Check the effective `pstack-pr-auditor` is the package role, with only `mcp:github/pull_request_read` and no write or shell tools; stop on an unexpected override.
-2. Resolve `workflow` to the absolute path of the bundled [overnight-audit.js](../scripts/overnight-audit.js). Call `subagent({action: "validate", cwd, workflow})` first. Use `mission.list` and `schedule.list` in this cwd to check for an existing grant. Reuse a matching mission and live schedule instead of arming a duplicate. If none exists, call `subagent({action: "mission.create", cwd, options: {mission: {title: "Overnight PR audit", objective: "Read the approved PR queue once"}}})`. Record the returned mission ID.
-3. Set `at` to the approved timestamp with UTC offset and `expiresAt` to the later expiry in milliseconds since the Unix epoch. Use a unique schedule ID for this grant. Do not store secrets in args. Arm the one-shot timer:
+Use the trusted installed [audit reader](../scripts/overnight-audit.mjs), Node 22.18+ and an operator-provided `GH_TOKEN` with read access to the named repository’s pull requests, checks and commit statuses. Never request a token in chat or put it in a command. No Pi mission, mutable agent role, model or GitHub MCP server is needed. If a trusted installation, read-only credential or process that can stay alive is unavailable, do not arm anything; offer an immediate Babysit `check` instead.
 
-   ```js
-   subagent({ action: "schedule.create", id, cwd, workflow,
-     args: { repository, prs, expiresAt },
-     options: { at, missionId, catchUp: "latest" } })
-   ```
+Start one process in the approved long-lived session. Use absolute paths and a private operator-owned receipt directory (mode `0700` on POSIX). In this example, `AT` and `EXPIRY` contain the approved timestamps:
 
-4. Read back `schedule.show` in this cwd. Confirm its time, one-shot target, catch-up policy and mission. A late poll can run the audit once before expiry. At or after expiry the workflow rejects the grant before it launches a child. Give the operator both IDs. A saved schedule is not evidence the check ran. If creation failed after mission creation, report that the mission exists but nothing is scheduled.
-5. Recover with `mission.show` and `schedule.history`, then inspect the `overnightAudit` mission receipt and its child run ID. `partial` and `blocked` receipts list the unread PRs and fail the audit. `complete` means all requested sources were read, not that CI passed. If launch or output validation failed, there may be no new receipt; check the run ID before using one. Report only the observed heads; do not reuse the snapshot as merge approval.
-6. To cancel, pause or delete the pending schedule first. If it has fired, stop the active run separately, then close the mission and confirm the schedule is inactive. Closing a mission alone does not cancel a timer.
+```sh
+(umask 077; set -C
+ nohup node "$POTETO_SKILL_DIR/scripts/overnight-audit.mjs" --repo OWNER/REPO \
+   --at "$AT" --expires "$EXPIRY" --out "$RECEIPT" 42 57 </dev/null >"$RECEIPT.log" 2>&1 &
+ echo "Audit PID $!")
+```
+
+The reader loads its fixed GitHub query now, reserves a new private receipt file and prints its PID to stderr. A second launch with the same receipt path fails without reading GitHub. Verify the log says `Armed` and names the expected repository and time. A PID alone is not proof of arming. Record the PID and receipt path. Do not install a daemon. To cancel, stop that process. Upgrading does not cancel older pi-subagents schedules. Pause or remove any such schedule under its original grant before starting a replacement. If it is stopped or the host restarts, it does not restart itself. If the host wakes after expiry, it makes no GitHub request.
+
+Read the JSON receipt after exit. It lists each requested PR’s observed head, state, review decisions, check runs and commit statuses. An empty checks list means none were returned, not success. Exit 0 and `complete` mean the reads succeeded, even if CI failed. Exit 1 produces a `partial` or `blocked` receipt with per-PR errors. Exit 2 means the invocation failed. An empty or invalid receipt is not a result. Deliver the snapshot only to the agreed recipient; it is not merge approval.

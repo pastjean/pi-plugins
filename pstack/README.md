@@ -18,7 +18,7 @@ Start Pi or run `/reload` in an open session. No model setup is required. Try:
 
 To remove this local install, run `pi remove ./pstack` from the same checkout. For clone and migration instructions, see the [repository README](../README.md).
 
-For a bounded overnight PR check, see [Schedule one audit](skills/poteto-mode/references/overnight-audit.md). It requires an authorized Pi mission, a one-shot schedule and read access to GitHub. It does not merge PRs.
+For a bounded overnight PR check, see [Schedule one audit](skills/poteto-mode/references/overnight-audit.md). It runs one authorized, fixed GitHub query per page in a process that waits until the approved time. It needs a read-only GitHub token, not a model or scheduler extension. It does not merge PRs.
 
 ## Verify a checkout
 
@@ -28,7 +28,7 @@ npm test                 # package, playbooks, links and command references
 npm run test:install     # install in temporary Pi state and query actual skill commands
 ```
 
-Requires Node.js and, for the install test, `pi` on PATH. The install test does not send a model prompt. Individual skills can require other tools, such as Bun for the PR watcher or a Java runtime and TLC for model checking. Install only what your workflow needs. For statechart on Node 26, use 26.13.1 or later; 26.12.0 prints a spurious loader diagnostic for certain invalid views. See [statechart runtime notes](skills/statechart/scripts/README.md).
+The package tests need Node.js 22.18+ with native TypeScript support. The install test also needs `pi` on PATH. The install test does not send a model prompt. Individual skills can require other tools, such as Bun for the PR watcher or a Java runtime and TLC for model checking. Install only what your workflow needs. For statechart on Node 26, use 26.13.1 or later; 26.12.0 prints a spurious loader diagnostic for certain invalid views. See [statechart runtime notes](skills/statechart/scripts/README.md).
 
 Statechart also includes the Lean 4 proof checker and corpus from [Cursor pstack 0.15.50](https://github.com/cursor/plugins/tree/43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9/pstack/skills/statechart). Try `/skill:statechart Show the proof of main in Example.lean` with a trusted proof file. The [statechart skill](skills/statechart/SKILL.md) documents toolchains and exit codes.
 

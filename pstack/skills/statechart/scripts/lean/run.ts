@@ -40,7 +40,7 @@ function runChild(input: RunChildInput): Promise<SpawnResult> {
       return;
     }
     const executable = input.file;
-    if (executable !== process.execPath && executable !== "mise" &&
+    if (executable !== "mise" &&
         ![binName("lean"), binName("lake"), "lean", "lake"].includes(path.basename(executable))) {
       throw new Error("Unexpected Lean toolchain executable.");
     }
@@ -66,39 +66,44 @@ type PackageRoot = {
   pinnedVersion: string | undefined;
 };
 
+function readLeanPin(dir: string): string | undefined {
+  const pin = path.join(fs.realpathSync(dir), "lean-toolchain");
+  const expected = fs.lstatSync(pin, { throwIfNoEntry: false });
+  if (!expected) return undefined;
+  if (!expected.isFile()) throw new Error("Expected a regular lean-toolchain file.");
+  const fd = fs.openSync(pin, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+  try {
+    const opened = fs.fstatSync(fd);
+    if (!opened.isFile() || opened.dev !== expected.dev || opened.ino !== expected.ino)
+      throw new Error("Expected the same regular lean-toolchain file.");
+    const bytes = Buffer.alloc(4097);
+    let length = 0;
+    while (length < bytes.length) {
+      const count = fs.readSync(fd, bytes, length, bytes.length - length, length);
+      if (!count) break;
+      length += count;
+    }
+    if (length === bytes.length) throw new Error("lean-toolchain exceeds 4096 bytes.");
+    return assertSupportedLean(parseLeanToolchain(bytes.toString("utf8", 0, length)));
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 export function findPackageRoot(leanFile: string): PackageRoot {
   const start = path.dirname(path.resolve(leanFile));
   let cur = start;
+  let lakeRoot: string | undefined;
   let pinnedVersion: string | undefined;
   for (;;) {
-    const tc = path.join(cur, "lean-toolchain");
-    const stat = pinnedVersion ? undefined : fs.lstatSync(tc, { throwIfNoEntry: false });
-    if (stat) {
-      const canonical = fs.realpathSync(tc);
-      if (!stat.isFile() || canonical !== path.join(fs.realpathSync(cur), "lean-toolchain")) {
-        throw new Error("Expected a regular lean-toolchain file within its package.");
-      }
-      const fd = fs.openSync(canonical, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
-      try {
-        if (!fs.fstatSync(fd).isFile()) throw new Error("Expected a regular lean-toolchain file.");
-        const bytes = Buffer.alloc(4097);
-        const length = fs.readSync(fd, bytes, 0, bytes.length, 0);
-        if (length === bytes.length) throw new Error("lean-toolchain exceeds 4096 bytes.");
-        pinnedVersion = assertSupportedLean(parseLeanToolchain(bytes.toString("utf8", 0, length)));
-      } finally {
-        fs.closeSync(fd);
-      }
-    }
-    if (
-      fs.existsSync(path.join(cur, "lakefile.lean")) ||
-      fs.existsSync(path.join(cur, "lakefile.toml"))
-    ) {
-      return { dir: cur, hasLakefile: true, pinnedVersion };
-    }
+    pinnedVersion ??= readLeanPin(cur);
+    if (!lakeRoot && (fs.existsSync(path.join(cur, "lakefile.lean")) || fs.existsSync(path.join(cur, "lakefile.toml"))))
+      lakeRoot = cur;
     const parent = path.dirname(cur);
-    if (parent === cur) return { dir: start, hasLakefile: false, pinnedVersion };
+    if ((lakeRoot && pinnedVersion) || parent === cur) break;
     cur = parent;
   }
+  return { dir: lakeRoot ?? start, hasLakefile: lakeRoot !== undefined, pinnedVersion };
 }
 
 type Toolchain = {
@@ -353,45 +358,8 @@ export async function extractFacts(input: {
   theorem: string;
   signal?: AbortSignal;
 }): Promise<Facts> {
-  const replay = process.env.STATECHART_LEAN_REPLAY;
-  if (replay) {
-    const replayFile =
-      fs.existsSync(replay) && fs.statSync(replay).isDirectory()
-        ? path.join(replay, "facts.json")
-        : replay;
-    const facts = parseFacts(fs.readFileSync(replayFile, "utf8"));
-    const targetMatches =
-      facts.target === input.theorem || facts.target.endsWith(`.${input.theorem}`);
-    const fileMatches = path.basename(facts.file) === path.basename(input.file);
-    if (!targetMatches || !fileMatches) {
-      throw new Error(
-        `STATECHART_LEAN_REPLAY facts (${facts.file} ${facts.target}) do not match requested ${path.basename(input.file)} ${input.theorem}.`,
-      );
-    }
-    return facts;
-  }
-
-  const absFile = path.resolve(input.file);
-  if (!fs.existsSync(absFile)) throw new Error(`Cannot find Lean file ${input.file}.`);
-
-  const customCmd = process.env.STATECHART_LEAN_EXTRACT_CMD;
-  if (customCmd) {
-    const pkg = findPackageRoot(absFile);
-    const res = await runChild({
-      file: process.execPath,
-      args: [customCmd, absFile, input.theorem],
-      cwd: pkg.dir,
-      env: process.env,
-      signal: input.signal,
-    });
-    if (res.status !== 0) {
-      throw new Error(res.stderr.trim() || `Extractor exited ${res.status}.`);
-    }
-    return parseFacts(res.stdout);
-  }
-
   const [facts] = await extractFactsBatch({
-    file: absFile,
+    file: input.file,
     theorems: [input.theorem],
     signal: input.signal,
   });

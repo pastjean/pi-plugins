@@ -9,8 +9,8 @@
    - **Independent workstreams.** Disjoint files, services, or layers parallelize. Shared writes serialize.
    - **Shared mutable state.** Default to splitting the target (the **separate-before-serializing-shared-state** principle skill). Serialize only for real invariants.
    - **Smallest safe decomposition.** If one worker is best, name why.
-4. Implement the smallest slice. Name its paths, data shape and success check. When viable designs compete, compare them per **arena**, distinguishing local prototypes from independent candidates. Re-ground upstream-derived files against their source and verify every shared-primitive consumer.
-5. Verify on the matching surface. "Inconclusive" or wrong-surface is not a pass. Flag it.
+4. The lead names the smallest slice, writable paths, data shape and observable acceptance check before code changes. With authorization and a discovered `poteto-agent`, hand implementation to that worker. Supply the project cwd, starting ref, scope, check, and absolute paths to the router and `worker.md`. Ask for the changed paths, diff and test output. Without a runner or permission, implement inline and label it as such. If a separate implementer is required, report the block instead. When viable designs compete, compare them per **arena**, distinguishing local prototypes from independent candidates. Re-ground upstream-derived files against their source and verify every shared-primitive consumer.
+5. The lead inspects the actual patch and reruns the agreed check on the resulting code, on the matching surface. Identify who wrote the patch and who ran verification. Worker output alone is not a pass; flag inconclusive or wrong-surface results.
 6. Rebase into small, ordered commits. Stack follow-ups.
    Use the **sequence-verifiable-units** principle skill, building, verifying, and committing each small unit before the next.
 7. If the design is contested, `interrogate` before shipping.

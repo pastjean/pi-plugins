@@ -78,7 +78,7 @@ Work within the request. Do reversible local work directly. Confirm authority be
 
 Stock Pi runs the playbook in this session. Work serially, separate implementation from verification, and call your own review a self-review. Never label it independent, blind, or multi-model. If the requested gate requires another reviewer, stop at that gate with the evidence.
 
-Delegate only when the operator authorizes it and a delegation mechanism is actually available. Give each delegate the goal, scoped paths, success check and absolute paths to this skill and `worker.md`. The files in `../../agents/` are brief templates, not registered agents. Keep ownership of integration and verify returned diffs. Optional role preferences in `${PI_CODING_AGENT_DIR:-~/.pi/agent}/pstack-models.md` are guidance only; use only available models and report any mismatch that matters to a gate.
+Delegate only when the operator authorizes it and a delegation mechanism is actually available. Give each delegate the goal, scoped paths, success check and absolute paths to this skill and `worker.md`. With [pi-subagents](https://github.com/nicobailon/pi-subagents), check the discovered roles before launch. Use `poteto-agent` for scoped implementation and `comment-sicko` for read-only comment review. With another authorized runner the same files serve as briefs. Keep ownership of integration and verify returned diffs. Optional role preferences in `${PI_CODING_AGENT_DIR:-~/.pi/agent}/pstack-models.md` are guidance only; use only available models and report any mismatch that matters to a gate.
 
 ## Writing the reply
 
